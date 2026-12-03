@@ -118,3 +118,37 @@ private func section(_ accounts: AccountItem...) -> AccountSection {
     #expect(PitWallReset.at(limit(31), of: shown, in: status([work])) == 90_000)
     #expect(PitWallReset.at(limit(84), of: shown, in: nil) == nil)
 }
+
+@Test func aResetIsFoundByItsLimitsPlaceWhenSharesAreEqual() {
+    var codex = account("work", of: "codex", signedIn: true)
+    codex = Account(
+        id: codex.id, provider: codex.provider, label: codex.label, qualified: codex.qualified,
+        unplaced: false, email: codex.email, accountId: codex.accountId, signedIn: true,
+        switchable: false, parked: nil,
+        usage: Usage(
+            source: .live, observedAt: 0,
+            windows: [
+                Limit(
+                    kind: "five_hour", lengthSeconds: 18_000, scope: nil, percent: 0,
+                    resetsAt: 7_000, severity: nil, isActive: true),
+                Limit(
+                    kind: "seven_day", lengthSeconds: 604_800, scope: nil, percent: 0,
+                    resetsAt: 600_000, severity: nil, isActive: true),
+            ],
+            listsEveryLimit: false),
+        stale: nil, staleExplanation: nil, plan: nil, readAt: nil)
+    let fiveHour = limit(0)
+    let week = LimitRow(
+        name: "weekly", short: "week", percent: 0, figure: "0%", level: .plenty,
+        resets: "resets in 6d 22h", pace: nil, spoken: "")
+    var shown = item("work", used: nil, inUse: true, provider: "codex")
+    shown = AccountItem(
+        id: codex.id, provider: shown.provider, qualified: shown.qualified, title: shown.title,
+        email: shown.email, plan: nil, menuTitle: shown.menuTitle, spokenName: shown.spokenName,
+        spoken: shown.spoken, inUse: true, needsSignIn: false, unplaced: false,
+        switching: false, action: nil, summary: "", problem: nil, staleNote: nil, pace: nil,
+        parkedNote: nil, warmNote: nil, help: nil, limits: [fiveHour, week], offers: [],
+        windows: [], forget: nil)
+    #expect(PitWallReset.at(fiveHour, of: shown, in: status([codex])) == 7_000)
+    #expect(PitWallReset.at(week, of: shown, in: status([codex])) == 600_000)
+}

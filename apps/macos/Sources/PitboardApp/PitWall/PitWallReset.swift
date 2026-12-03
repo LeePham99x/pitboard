@@ -4,12 +4,19 @@ import PitboardKit
 /// When a limit resets, as the pit wall counts down to it.
 enum PitWallReset {
     /// The second `row` of the account `item` resets at, from the status the row was made
-    /// from. A row carries the reset only in words, so its limit is found as the one of the
-    /// account's with the nearest share used.
+    /// from. A row carries the reset only in words. The core makes an account's rows from its
+    /// windows one for one and in order, so a row is its window by place; only where the two
+    /// lists differ is its limit taken as the one with the nearest share used. By share alone,
+    /// a 5-hour and a weekly limit both at 0% would give the weekly row the 5-hour reset.
     static func at(_ row: LimitRow, of item: AccountItem, in status: Status?) -> Int64? {
         guard let account = status?.accounts.first(where: { $0.id == item.id }),
             let windows = account.usage?.windows
         else { return nil }
+        if windows.count == item.limits.count,
+            let place = item.limits.firstIndex(where: { $0.short == row.short })
+        {
+            return windows[place].resetsAt
+        }
         return
             windows
             .filter { $0.resetsAt != nil }

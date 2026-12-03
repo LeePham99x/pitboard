@@ -1,8 +1,9 @@
 import PitboardKit
 import SwiftUI
 
-/// One account on a tool's timing tower in the panel: its position, its name with its tightest
-/// limit as LEDs beneath, the share used, and what pressing it does.
+/// One account on a tool's timing tower in the panel: its position, its name with each of its
+/// limits beneath, the 5-hour and the weekly alike, as a named row of LEDs with the share used
+/// and when it resets, and what pressing it does.
 struct PitWallPanelRow: View {
     let item: AccountItem
     let position: TowerPosition
@@ -23,12 +24,6 @@ struct PitWallPanelRow: View {
                 beneath
             }
             Spacer(minLength: 6)
-            if let row = item.tightest, !item.needsSignIn {
-                Text(row.figure)
-                    .font(PitWall.mono(11, .bold))
-                    .foregroundStyle(row.level.figure)
-                    .monospacedDigit()
-            }
             action
                 .frame(minWidth: 64, alignment: .trailing)
         }
@@ -58,14 +53,58 @@ struct PitWallPanelRow: View {
                 .tracking(0.6)
                 .foregroundStyle(PitWall.amber)
                 .lineLimit(1)
-        } else if let row = item.tightest {
-            LEDBar(percent: row.percent, level: row.level, pace: row.pace, height: 7)
-                .frame(maxWidth: 200, alignment: .leading)
+        } else if !item.limits.isEmpty {
+            limits
         } else {
             Text(item.summary)
                 .font(PitWall.mono(10))
                 .foregroundStyle(PitWall.faint)
                 .lineLimit(1)
+        }
+    }
+
+    /// Each limit on a line of its own: "5H", its LEDs, "12%", "2h 05m". A grid, so the LEDs
+    /// of the 5-hour and the weekly limit start and end together.
+    private var limits: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            let now = Int64(context.date.timeIntervalSince1970)
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 3) {
+                ForEach(item.limits, id: \.short) { row in
+                    GridRow {
+                        Text(row.short.uppercased())
+                            .font(PitWall.mono(9, .semibold))
+                            .tracking(0.4)
+                            .foregroundStyle(PitWall.faint)
+                            .lineLimit(1)
+                            .fixedSize()
+                        LEDBar(
+                            percent: row.percent, level: row.level, pace: row.pace, height: 6
+                        )
+                        .frame(minWidth: 60, maxWidth: 200)
+                        .gridColumnAlignment(.leading)
+                        Text(row.figure)
+                            .font(PitWall.mono(10, .bold))
+                            .foregroundStyle(row.level.figure)
+                            .monospacedDigit()
+                            .fixedSize()
+                            // As wide as "100%", so every row's LEDs end in one place.
+                            .frame(minWidth: 30, alignment: .trailing)
+                            .gridColumnAlignment(.trailing)
+                        Text(
+                            PitWallReset.at(row, of: item, in: model.status).map {
+                                PitWallReset.words($0 - now)
+                            } ?? "—"
+                        )
+                        .font(PitWall.mono(9))
+                        .foregroundStyle(PitWall.dim)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(minWidth: 40, alignment: .leading)
+                    }
+                    .help(row.spoken)
+                }
+            }
         }
     }
 

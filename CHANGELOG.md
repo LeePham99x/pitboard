@@ -46,6 +46,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On macOS, the menu bar panel shows every limit of an account, the 5-hour and the weekly alike,
+  each named, with its share used and when it resets, instead of only the one most used.
+- On macOS, each limit counts down to its own reset: a weekly limit at the same share as the
+  5-hour one no longer shows the 5-hour reset.
 - Pitboard renews a parked Codex login at the issuer and as the client Codex 0.164.0 records in
   it, instead of always as Codex's own client.
 - Pitboard takes no numbers from an OpenAI usage answer that names another account than the

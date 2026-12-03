@@ -18,11 +18,14 @@ struct PitWallPanel: View {
     /// Past this the towers scroll, so the panel still clears the Dock on a 768-point screen.
     static let tallestTowers: CGFloat = 520
 
-    /// Whether the towers are too tall to show whole: a row is about 50 points and a tool's
-    /// heading 30, and a panel cannot ask a scroll view how tall its content would be.
+    /// Whether the towers are too tall to show whole: a row with one limit is about 50 points,
+    /// each further limit adds a line of 15, and a tool's heading is 30. A panel cannot ask a
+    /// scroll view how tall its content would be.
     static func scrolls(_ sections: [AccountSection]) -> Bool {
-        let rows = sections.reduce(0) { $0 + $1.accounts.count }
-        return CGFloat(rows) * 50 + CGFloat(sections.count) * 30 > tallestTowers
+        let rows = sections.flatMap(\.accounts).reduce(CGFloat(0)) { height, item in
+            height + 50 + 15 * CGFloat(max(item.limits.count - 1, 0))
+        }
+        return rows + CGFloat(sections.count) * 30 > tallestTowers
     }
 
     var body: some View {
